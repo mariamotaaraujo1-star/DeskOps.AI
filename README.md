@@ -264,3 +264,29 @@ Em 16 casos preparados com artigo correspondente, o sistema sugeriu o artigo esp
 ### Limitações
 
 Os casos e o gabarito foram definidos pelo grupo. Os resultados demonstram o comportamento do protótipo no conjunto avaliado e não representam uma avaliação com usuários reais.
+
+
+## Demonstração online
+
+O DeskOps.AI disponibiliza duas interfaces:
+
+- [Sistema de Atendimento](https://mariamotaaraujo1-star.github.io/DeskOps.AI/)
+- [Dashboard Executivo](https://mariamotaaraujo1-star.github.io/DeskOps.AI/dashboard.html)
+
+### Dashboard Executivo
+
+Painel interativo de simulação voltado à gestão
+estratégica e operacional de atendimento corporativo.
+
+Funcionalidades:
+- Comparativo de soluções de mercado;
+- Simulador de ROI e economia operacional;
+- Indicadores de desempenho;
+- Gráficos interativos;
+- Simulação de telemetria operacional;
+- Monitoramento e filtros por setor.
+
+**Nota:** os indicadores e projeções do dashboard
+são ilustrativos, sujeitos à validação em ambiente
+real. Não representam resultados operacionais
+comprovados do protótipo acadêmico.
