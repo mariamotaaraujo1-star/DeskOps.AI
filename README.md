@@ -235,18 +235,31 @@ Dicas para testar:
 
 ---
 
-## 🔄 Evolução do protótipo
 
-| Versão | Descrição |
-|--------|-----------|
-| v0.1 | (preencher: ex.: chat básico de abertura de chamado) |
-| v0.2 | (preencher: ex.: painel do analista e fila de chamados) |
-| ... | ... |
-| v5 | Triagem com IA, notas internas, escalonamento, avaliação e entrada por voz |
+## 🔄 Evolução do projeto
 
-*(Ajustem a tabela conforme o histórico real do grupo e vinculem cada versão às* ***Releases*** *do GitHub.)*
+O DeskOps.AI é um protótipo evolutivo, desenvolvido
+de forma incremental, com melhorias funcionais,
+validação acadêmica e aprimoramento da experiência
+do usuário.
+
+| Etapa | Evolução |
+|---|---|
+| Desenvolvimento inicial | Criação do protótipo de Help Desk B2B. |
+| Versão 5 | Triagem inteligente, notas internas, escalonamento, avaliação e entrada por voz. |
+| Validação acadêmica | Execução de testes de classificação e documentação das evidências. |
+| Identidade do projeto | Consolidação da marca DeskOps.AI. |
+| Dashboard Executivo | Inclusão de indicadores simulados, comparativos de mercado, ROI e telemetria operacional. |
+| Integração de interfaces | Navegação entre o sistema de atendimento e o dashboard executivo. |
+| Documentação | Atualização do README e organização das evidências dos testes. |
+
+O histórico completo de alterações está disponível
+nos commits do repositório.
+
+[Consultar histórico de commits](https://github.com/mariamotaaraujo1-star/DeskOps.AI/commits/main/)
 
 ---
+
 
 ## 🗺️ Próximos passos
 
