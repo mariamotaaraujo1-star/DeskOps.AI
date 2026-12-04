@@ -6,6 +6,25 @@ Agente conversacional: DeskOps Assistente
 > **Versão atual:** 5 (protótipo evolutivo)
 > **Demonstração online:** https://mariamotaaraujo1-star.github.io/DeskOps.AI/
 
+
+## 📁 Estrutura do projeto
+
+DeskOps.AI/
+├── index.html
+├── dashboard.html
+├── README.md
+└── tests/
+    ├── casos_artigos_nivel0.csv
+    ├── casos_classificacao.csv
+    ├── metodologia_testes.md
+    ├── resultados_artigos_nivel0.csv
+    └── resultados_classificacao.csv
+
+- index.html: sistema principal de atendimento.
+- dashboard.html: painel executivo de simulação.
+- README.md: documentação do projeto.
+- tests/: metodologia e evidências dos testes realizados.
+
 ---
 
 ## 📌 Sobre o projeto
@@ -266,27 +285,58 @@ Em 16 casos preparados com artigo correspondente, o sistema sugeriu o artigo esp
 Os casos e o gabarito foram definidos pelo grupo. Os resultados demonstram o comportamento do protótipo no conjunto avaliado e não representam uma avaliação com usuários reais.
 
 
-## Demonstração online
 
-O DeskOps.AI disponibiliza duas interfaces:
+## 🌐 Demonstração online
 
-- [Sistema de Atendimento](https://mariamotaaraujo1-star.github.io/DeskOps.AI/)
-- [Dashboard Executivo](https://mariamotaaraujo1-star.github.io/DeskOps.AI/dashboard.html)
+O DeskOps.AI disponibiliza duas interfaces complementares:
 
-### Dashboard Executivo
+| Interface | Descrição | Acesso |
+|---|---|---|
+| Sistema de Atendimento | Triagem, classificação e gerenciamento de chamados | [Acessar sistema](https://mariamotaaraujo1-star.github.io/DeskOps.AI/) |
+| Dashboard Executivo | Simulação de indicadores estratégicos e operacionais | [Acessar dashboard](https://mariamotaaraujo1-star.github.io/DeskOps.AI/dashboard.html) |
 
-Painel interativo de simulação voltado à gestão
-estratégica e operacional de atendimento corporativo.
 
-Funcionalidades:
+
+## 📊 Dashboard Executivo
+
+O Dashboard Executivo é uma extensão do DeskOps.AI,
+desenvolvida para demonstrar o potencial de aplicação
+da solução em ambientes corporativos.
+
+### Funcionalidades
+
+- Visualização de indicadores estratégicos;
 - Comparativo de soluções de mercado;
-- Simulador de ROI e economia operacional;
-- Indicadores de desempenho;
+- Simulador de retorno sobre investimento (ROI);
+- Projeções de economia operacional;
 - Gráficos interativos;
 - Simulação de telemetria operacional;
-- Monitoramento e filtros por setor.
+- Filtros e indicadores por setor;
+- Navegação entre o sistema de atendimento e o dashboard.
 
-**Nota:** os indicadores e projeções do dashboard
-são ilustrativos, sujeitos à validação em ambiente
-real. Não representam resultados operacionais
-comprovados do protótipo acadêmico.
+### Tecnologias utilizadas no dashboard
+
+- HTML5;
+- CSS3;
+- JavaScript;
+- Tailwind CSS;
+- Chart.js.
+
+### Limitações e transparência
+
+O dashboard constitui um ambiente de simulação acadêmica.
+
+Os indicadores, comparativos e projeções apresentados
+são ilustrativos e não representam resultados
+operacionais comprovados.
+
+Nesta etapa, o dashboard não possui integração direta
+com os dados dos chamados do sistema de atendimento.
+
+### Próximos passos
+
+- Integração com dados reais dos chamados;
+- Automatização dos indicadores de desempenho;
+- Persistência de dados;
+- Validação das métricas em ambiente real;
+- Aprimoramento da identidade visual.
