@@ -1,0 +1,1743 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeskOps.AI B2B | Inteligência Executiva & Telemetria Operacional</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            space: {
+              950: '#020617',
+              900: '#0f172a',
+              850: '#131c31',
+              800: '#1e293b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom scrollbar & subtle glassmorphism */
+    body {
+      background-color: #020617;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    .glass-card {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.88) 0%, rgba(19, 28, 49, 0.72) 100%);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.14);
+      box-shadow: 0 10px 30px -10px rgba(2, 6, 23, 0.8);
+    }
+
+    .glass-card-hover {
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .glass-card-hover:hover {
+      border-color: rgba(56, 189, 248, 0.4);
+      transform: translateY(-2px);
+      box-shadow: 0 14px 34px -10px rgba(56, 189, 248, 0.16);
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #1e293b;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -6px;
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      border: 2px solid #f8fafc;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* Pulse indicator */
+    @keyframes pulse-ring {
+      0% { transform: scale(0.85); opacity: 0.9; }
+      70% { transform: scale(1.9); opacity: 0; }
+      100% { transform: scale(1.9); opacity: 0; }
+    }
+    .live-dot::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background-color: #10b981;
+      animation: pulse-ring 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #020617;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #38bdf8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Modal / Drawer para Inspeção de Evento ou Comparativo Detalhado -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="glass-card rounded-2xl max-w-xl w-full p-6 border border-sky-500/30 shadow-2xl transform transition-all">
+      <div class="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
+        <div>
+          <span id="modal-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/30 mb-2">TELEMETRIA</span>
+          <h3 id="modal-title" class="text-lg font-bold text-white">Detalhes do Evento</h3>
+        </div>
+        <button onclick="closeModal()" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="modal-body" class="py-4 text-sm text-slate-300 space-y-3 font-mono"></div>
+      <div class="pt-3 border-t border-slate-800 flex justify-end gap-2">
+        <button onclick="copyModalPayload()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-400 border border-slate-700 transition">
+          Copiar JSON
+        </button>
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-bold text-slate-950 transition">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/90">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3.5 gap-3">
+        <!-- Brand Identity -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 via-indigo-500 to-emerald-400 p-[1px] shadow-lg shadow-sky-500/20">
+              <div class="w-full h-full bg-slate-950 rounded-[11px] flex items-center justify-center">
+                <svg class="w-6 h-6 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-extrabold tracking-tight text-lg text-white">DeskOps<span class="text-sky-400">.AI</span></span>
+                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">B2B AI Ops</span>
+              </div>
+              <p class="text-xs text-slate-400">Triagem Cognitiva Nível 0 • WhatsApp / Teams / Voz • Multissetor</p>
+            </div>
+          </div>
+
+          <!-- Status Pill Mobile -->
+          <div class="flex md:hidden items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30">
+            <span class="relative flex h-2 w-2 live-dot">
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+            </span>
+            <span class="text-[11px] font-mono font-semibold text-emerald-400">RNF02 OK</span>
+          </div>
+        </div>
+
+        <!-- Switcher Tabs between the 2 Dashboards -->
+        <nav class="flex items-center bg-slate-900/90 p-1 rounded-2xl border border-slate-800 shadow-inner w-full md:w-auto">
+          <button id="tab-btn-1" onclick="switchDashboard(1)" class="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-gradient-to-r from-sky-500/20 to-indigo-500/20 text-sky-300 border border-sky-400/40 shadow-sm">
+            <svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+            <span>1. Comparativo & ROI</span>
+          </button>
+
+          <button id="tab-btn-2" onclick="switchDashboard(2)" class="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent">
+            <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+            <span>2. Telemetria & Operação</span>
+          </button>
+        </nav>
+
+        <!-- Global Health Badge Desktop -->
+        <div class="hidden md:flex items-center gap-3">
+          <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30">
+            <span class="relative flex h-2.5 w-2.5 live-dot">
+              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
+            </span>
+            <span class="text-xs font-mono font-semibold text-emerald-300">SLA 14m • Triagem &lt;2s</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+<!-- IDENTIDADE VISUAL DESKOPS.AI -->
+<div class="bg-slate-900 rounded-2xl p-5 sm:p-6 mb-6">
+
+  <h2 class="text-2xl sm:text-3xl font-bold text-sky-400">
+    DeskOps.AI | Dashboard Executivo
+  </h2>
+
+  <p class="text-slate-300 text-sm sm:text-base mt-1">
+    Protótipo acadêmico — ambiente de simulação
+  </p>
+
+  <p class="text-slate-400 text-sm mt-1">
+    Indicadores e projeções ilustrativos, sujeitos à validação em ambiente real.
+  </p>
+
+</div>
+
+
+    <!-- ===================================================================== -->
+    <!-- DASHBOARD 1: COMPARATIVO COMPETITIVO & ROI                            -->
+    <!-- ===================================================================== -->
+    <section id="dashboard-1" class="space-y-6 sm:space-y-8">
+      <!-- Executive Hero Banner -->
+      <div class="glass-card rounded-2xl p-5 sm:p-7 relative overflow-hidden">
+        <div class="absolute -right-20 -top-20 w-72 h-72 bg-sky-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -left-20 -bottom-20 w-72 h-72 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 relative z-10">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-400 text-xs font-semibold mb-3">
+              <span>BENCHMARK EXECUTIVO B2B</span>
+              <span>•</span>
+              <span><DeskOps class="AI"></DeskOps> VS. MERCADO LEGADO</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              Por que o <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-indigo-400 to-emerald-400">DeskOps.AI </span> supera os gigantes tradicionais?
+            </h1>
+            <p class="text-slate-400 text-sm sm:text-base mt-2 max-w-3xl">
+              Comparativo direto contra <strong class="text-slate-200">ServiceNow, Zendesk, Jira Service Management e Freshdesk</strong>. Arquitetura nativa em WhatsApp, Microsoft Teams e Voz com IA Nível 0 de baixa latência (&lt; 2s RNF02) e roteamento automático para 6 áreas corporativas.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
+            <label class="text-xs text-slate-400 font-medium">Comparar frente a:</label>
+            <select id="competitor-select" onchange="updateRoiSimulator()" class="bg-slate-900 border border-slate-700 hover:border-sky-400 text-slate-100 text-xs sm:text-sm font-semibold rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="servicenow">ServiceNow (R$ 34,00/ticket)</option>
+              <option value="jira">Jira Service Mgmt (R$ 26,50/ticket)</option>
+              <option value="zendesk" selected>Zendesk Suite (R$ 22,90/ticket)</option>
+              <option value="freshdesk">Freshdesk Omni (R$ 18,50/ticket)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 KPIs DE VANTAGEM COMPETITIVA -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <!-- KPI 1 -->
+        <div class="glass-card glass-card-hover rounded-2xl p-4 sm:p-5 border-t-2 border-t-sky-400">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+            <span class="font-semibold uppercase tracking-wider">Tempo de Triagem</span>
+            <span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 font-mono font-bold">RNF02 &lt;2s</span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-white font-mono">1,8s</span>
+            <span class="text-xs font-semibold text-emerald-400">97% mais rápido</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-2">
+            Concorrentes: <span class="text-rose-400 font-mono font-semibold">45s a 180s</span> (formulários e filas manuais)
+          </p>
+        </div>
+
+        <!-- KPI 2 -->
+        <div class="glass-card glass-card-hover rounded-2xl p-4 sm:p-5 border-t-2 border-t-indigo-400">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+            <span class="font-semibold uppercase tracking-wider">Deflexão Nível 0</span>
+            <span class="px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 font-mono font-bold">IA Autônoma</span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-white font-mono">42%</span>
+            <span class="text-xs font-semibold text-emerald-400">+2,3x eficiência</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-2">
+            Concorrentes: <span class="text-amber-400 font-mono font-semibold">12% a 24%</span> (bots rígidos de árvore)
+          </p>
+        </div>
+
+        <!-- KPI 3 -->
+        <div class="glass-card glass-card-hover rounded-2xl p-4 sm:p-5 border-t-2 border-t-emerald-400">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+            <span class="font-semibold uppercase tracking-wider">SLA Médio Global</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-mono font-bold">Multissetor</span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-white font-mono">14 min</span>
+            <span class="text-xs font-semibold text-emerald-400">-71% tempo</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-2">
+            Concorrentes: <span class="text-rose-400 font-mono font-semibold">38 a 65 min</span> (re-roteamento lento)
+          </p>
+        </div>
+
+        <!-- KPI 4 -->
+        <div class="glass-card glass-card-hover rounded-2xl p-4 sm:p-5 border-t-2 border-t-cyan-400">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+            <span class="font-semibold uppercase tracking-wider">Custo / Ticket</span>
+            <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono font-bold">TCO Enxuto</span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-white font-mono">R$ 6,40</span>
+            <span class="text-xs font-semibold text-emerald-400">-72% custo</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-2">
+            Concorrentes: <span class="text-rose-400 font-mono font-semibold">R$ 18,50 – 34,00</span> + add-ons de IA
+          </p>
+        </div>
+
+        <!-- KPI 5 -->
+        <div class="glass-card glass-card-hover rounded-2xl p-4 sm:p-5 border-t-2 border-t-amber-400 sm:col-span-2 lg:col-span-1">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+            <span class="font-semibold uppercase tracking-wider">CSAT Colaborador</span>
+            <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 font-mono font-bold">Voz + Chat</span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-white font-mono">4,9<span class="text-lg text-slate-400">/5</span></span>
+            <span class="text-xs font-semibold text-emerald-400">Top 1% B2B</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-2">
+            Concorrentes: <span class="text-amber-400 font-mono font-semibold">3,8 a 4,3/5</span> (fricção de login/portal)
+          </p>
+        </div>
+      </div>
+
+      <!-- SIMULADOR INTERATIVO DE ROI & TCO -->
+      <div class="glass-card rounded-2xl p-5 sm:p-7 border border-indigo-500/25">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-800">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+              Simulador Interativo de ROI & Economia Operacional (TCO 12 Meses)
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">
+              Ajuste o porte da operação B2B para calcular em tempo real o impacto da deflexão IA Nível 0 (42%) e da redução do custo unitário por chamado.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="applyPreset('mid')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition">
+              Cenário Médio (800 colab.)
+            </button>
+            <button onclick="applyPreset('enterprise')" class="px-3 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-xs font-semibold text-indigo-300 border border-indigo-500/40 transition">
+              Enterprise (3.500 colab.)
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-6 items-center">
+          <!-- Sliders Column (5 cols) -->
+          <div class="lg:col-span-5 space-y-5 bg-slate-950/60 p-5 rounded-2xl border border-slate-800/80">
+            <!-- Slider 1: Colaboradores -->
+            <div>
+              <div class="flex justify-between text-xs sm:text-sm mb-2">
+                <span class="text-slate-300 font-medium">Total de Colaboradores Atendidos</span>
+                <span id="val-employees" class="font-mono font-bold text-sky-400 bg-sky-500/10 px-2.5 py-0.5 rounded-lg">1.200</span>
+              </div>
+              <input id="slider-employees" type="range" min="100" max="5000" step="50" value="1200" oninput="updateRoiSimulator()" class="w-full" />
+              <div class="flex justify-between text-[11px] text-slate-500 font-mono mt-1">
+                <span>100</span>
+                <span>2.500</span>
+                <span>5.000</span>
+              </div>
+            </div>
+
+            <!-- Slider 2: Volume Mensal -->
+            <div>
+              <div class="flex justify-between text-xs sm:text-sm mb-2">
+                <span class="text-slate-300 font-medium">Volume Mensal de Chamados (6 áreas)</span>
+                <span id="val-tickets" class="font-mono font-bold text-indigo-400 bg-indigo-500/10 px-2.5 py-0.5 rounded-lg">3.600 /mês</span>
+              </div>
+              <input id="slider-tickets" type="range" min="300" max="20000" step="100" value="3600" oninput="updateRoiSimulator()" class="w-full" />
+              <div class="flex justify-between text-[11px] text-slate-500 font-mono mt-1">
+                <span>300</span>
+                <span>10.000</span>
+                <span>20.000</span>
+              </div>
+            </div>
+
+            <!-- Slider 3: Custo Hora Analista -->
+            <div>
+              <div class="flex justify-between text-xs sm:text-sm mb-2">
+                <span class="text-slate-300 font-medium">Custo Médio/Hora do Analista (N1/N2)</span>
+                <span id="val-hourly" class="font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-lg">R$ 65/h</span>
+              </div>
+              <input id="slider-hourly" type="range" min="35" max="150" step="5" value="65" oninput="updateRoiSimulator()" class="w-full" />
+              <div class="flex justify-between text-[11px] text-slate-500 font-mono mt-1">
+                <span>R$ 35/h</span>
+                <span>R$ 90/h</span>
+                <span>R$ 150/h</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Calculated Output Cards (7 cols) -->
+          <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Economia Anual -->
+            <div class="p-5 rounded-2xl bg-gradient-to-br from-emerald-500/15 via-slate-900 to-slate-900 border border-emerald-500/30">
+              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Economia Líquida Anual Estimada</span>
+              <div id="roi-annual-savings" class="text-2xl sm:text-3xl font-extrabold text-white font-mono mt-2">R$ 712.800</div>
+              <p id="roi-vs-label" class="text-xs text-slate-400 mt-1.5">Comparado ao TCO anual com Zendesk Suite</p>
+            </div>
+
+            <!-- Horas Economizadas -->
+            <div class="p-5 rounded-2xl bg-gradient-to-br from-sky-500/15 via-slate-900 to-slate-900 border border-sky-500/30">
+              <span class="text-xs font-semibold uppercase tracking-wider text-sky-400">Horas Humanas Poupadas / Ano</span>
+              <div id="roi-hours-saved" class="text-2xl sm:text-3xl font-extrabold text-white font-mono mt-2">9.072 hrs</div>
+              <p class="text-xs text-slate-400 mt-1.5">18.144 tickets resolvidos direto na IA Nível 0</p>
+            </div>
+
+            <!-- Payback & ROI % -->
+            <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-800">
+              <span class="text-xs font-semibold uppercase tracking-wider text-indigo-400">Payback & Retorno (ROI 12m)</span>
+              <div class="flex items-baseline gap-3 mt-2">
+                <span id="roi-payback" class="text-2xl font-extrabold text-white font-mono">1,4 meses</span>
+                <span id="roi-percent" class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300">+418% ROI</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1.5">Setup ágil sem consultoria cara de meses</p>
+            </div>
+
+            <!-- Produtividade Recuperada -->
+            <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-800">
+              <span class="text-xs font-semibold uppercase tracking-wider text-amber-400">Tempo Devolvido aos Colaboradores</span>
+              <div id="roi-employee-time" class="text-2xl font-extrabold text-white font-mono mt-2">23.040 hrs</div>
+              <p class="text-xs text-slate-400 mt-1.5">Redução de espera de 46m para 14m por ticket</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHARTS GRID (DASHBOARD 1) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Radar Chart: 6 Pilares -->
+        <div class="lg:col-span-5 glass-card rounded-2xl p-5 flex flex-col">
+          <div class="mb-3">
+            <h3 class="text-base sm:text-lg font-bold text-white">Radar de Superioridade (6 Pilares)</h3>
+            <p class="text-xs text-slate-400">Nota técnica (0–10) baseada em benchmark B2B multissetor</p>
+          </div>
+          <div class="relative flex-1 min-h-[300px] w-full">
+            <canvas id="radarCompetitorChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Grouped Bar Chart: SLA Médio & Implantação -->
+        <div class="lg:col-span-7 glass-card rounded-2xl p-5 flex flex-col">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-white">Agilidade Operacional: SLA Médio vs. Go-Live</h3>
+              <p class="text-xs text-slate-400">Menores barras indicam maior rapidez de atendimento e implantação</p>
+            </div>
+            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              DeskOps.AI: 14m SLA • 7d Setup
+            </span>
+          </div>
+          <div class="relative flex-1 min-h-[300px] w-full">
+            <canvas id="barSlaDeployChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Line/Area Chart: Projeção Economia Acumulada 12 Meses -->
+        <div class="lg:col-span-12 glass-card rounded-2xl p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-white">Projeção de Custo Acumulado (TCO 12 Meses) — DeskOps.AI vs. Concorrentes</h3>
+              <p class="text-xs text-slate-400">Atualizado dinamicamente conforme os parâmetros do Simulador de ROI acima</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-mono text-sky-400">
+              <span>Gap de Economia em 12 meses:</span>
+              <span id="chart-savings-badge" class="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-500/30 font-bold">R$ 712.800</span>
+            </div>
+          </div>
+          <div class="relative h-[280px] sm:h-[310px] w-full">
+            <canvas id="lineSavingsChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- MATRIZ COMPARATIVA INTERATIVA DE FUNCIONALIDADES -->
+      <div class="glass-card rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+          <div>
+            <h3 class="text-lg font-bold text-white">Matriz Comparativa de Diferenciais Exclusivos</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Filtre por dimensão estratégica para auditar os diferenciais nativos do DeskOps.AI </p>
+          </div>
+
+          <!-- Filter Buttons -->
+          <div class="flex flex-wrap gap-2" id="matrix-filters">
+            <button onclick="filterMatrix('all')" data-cat="all" class="matrix-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500 text-slate-950 transition">
+              Todos (8)
+            </button>
+            <button onclick="filterMatrix('ia')" data-cat="ia" class="matrix-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+              IA & Automação
+            </button>
+            <button onclick="filterMatrix('canais')" data-cat="canais" class="matrix-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+              Canais & Voz
+            </button>
+            <button onclick="filterMatrix('multissetor')" data-cat="multissetor" class="matrix-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+              Multissetor (6 Áreas)
+            </button>
+            <button onclick="filterMatrix('custo')" data-cat="custo" class="matrix-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+              Implantação & Custo
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-800">
+          <table class="w-full text-left border-collapse min-w-[780px]">
+            <thead>
+              <tr class="bg-slate-900/95 text-slate-300 text-xs uppercase tracking-wider border-b border-slate-800">
+                <th class="py-3.5 px-4 font-semibold">Capacidade / Diferencial B2B</th>
+                <th class="py-3.5 px-4 font-extrabold text-sky-400 bg-sky-500/10 border-x border-sky-500/20">DeskOps.AI</th>
+                <th class="py-3.5 px-4 font-semibold">ServiceNow</th>
+                <th class="py-3.5 px-4 font-semibold">Zendesk</th>
+                <th class="py-3.5 px-4 font-semibold">Jira SM</th>
+                <th class="py-3.5 px-4 font-semibold">Freshdesk</th>
+              </tr>
+            </thead>
+            <tbody id="matrix-tbody" class="divide-y divide-slate-800/80 text-xs sm:text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- DASHBOARD 2: MONITORAMENTO OPERACIONAL & TELEMETRIA DA PLATAFORMA     -->
+    <!-- ===================================================================== -->
+    <section id="dashboard-2" class="hidden space-y-6 sm:space-y-8">
+      <!-- Operational Command Bar -->
+      <div class="glass-card rounded-2xl p-5 sm:p-6 border border-emerald-500/20">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2.5 mb-2">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                NOC / SRE TELEMETRY
+              </span>
+              <span class="text-xs font-mono text-slate-400">Arquitetura 4 Camadas (Relatório A3)</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              Central de Operação Real-Time & Telemetria DeskOps.AI
+            </h1>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1">
+              Monitoramento contínuo da meta <strong class="text-sky-400">RNF02 (&lt; 2.000ms)</strong>, conformidade <strong class="text-indigo-400">LGPD RNF01</strong>, webhooks Teams/WhatsApp e testes de estresse K6.
+            </p>
+          </div>
+
+          <!-- Interactive Action Buttons -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button onclick="simulateNewTicket()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-sky-500/25 transition active:scale-95">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+              <span>Simular Novo Chamado</span>
+            </button>
+
+            <button id="btn-live-toggle" onclick="toggleLiveMode()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 text-xs sm:text-sm font-semibold transition">
+              <span id="live-indicator-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              <span id="live-btn-text">Modo Ao Vivo: ON (3s)</span>
+            </button>
+
+            <button onclick="runK6StressTest()" class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-semibold transition">
+              <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              <span>Disparar Teste K6</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters Row: Setor + Janela de Tempo -->
+        <div class="mt-5 pt-4 border-t border-slate-800/90 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <!-- Setor Pills -->
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0" id="sector-filter-bar">
+            <span class="text-xs text-slate-400 font-semibold mr-1 shrink-0">Setor:</span>
+            <button onclick="setSectorFilter('Todos')" data-sector="Todos" class="sector-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500 text-slate-950 shrink-0 transition">Todos</button>
+            <button onclick="setSectorFilter('TI')" data-sector="TI" class="sector-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/90 text-slate-300 hover:bg-slate-700 shrink-0 transition">TI</button>
+            <button onclick="setSectorFilter('RH')" data-sector="RH" class="sector-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/90 text-slate-300 hover:bg-slate-700 shrink-0 transition">RH</button>
+            <button onclick="setSectorFilter('Financeiro')" data-sector="Financeiro" class="sector-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/90 text-slate-300 hover:bg-slate-700 shrink-0 transition">Financeiro</button>
+            <button onclick="setSectorFilter('Admin')" data-sector="Admin" class="sector-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/90 text-slate-300 hover:bg-slate-700 shrink-0 transition">Administrativo</button>
+            <button onclick="setSectorFilter('Jurídico')" data-sector="Jurídico" class="sector-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/90 text-slate-300 hover:bg-slate-700 shrink-0 transition">Jurídico</button>
+            <button onclick="setSectorFilter('Compras')" data-sector="Compras" class="sector-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/90 text-slate-300 hover:bg-slate-700 shrink-0 transition">Compras</button>
+          </div>
+
+          <!-- Time Window Selector -->
+          <div class="flex items-center gap-1.5 bg-slate-950/70 p-1 rounded-xl border border-slate-800 self-start lg:self-auto">
+            <button onclick="setTimeWindow('realtime')" data-win="realtime" class="win-btn px-3 py-1 rounded-lg text-xs font-semibold bg-indigo-500/25 text-indigo-300 border border-indigo-500/40 transition">Tempo Real</button>
+            <button onclick="setTimeWindow('today')" data-win="today" class="win-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition">Hoje (24h)</button>
+            <button onclick="setTimeWindow('7d')" data-win="7d" class="win-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition">7 Dias</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 CAMADAS DA ARQUITETURA DeskOps.AI (RELATÓRIO EXECUTIVO A3) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+        <!-- Camada 1 -->
+        <div class="glass-card glass-card-hover rounded-2xl p-5 border-l-4 border-l-sky-400">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-sky-400">Camada 1 • Omnichannel & Voz</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">SAUDÁVEL</span>
+          </div>
+          <h3 class="text-sm font-bold text-white">WhatsApp / Teams + IA Nível 0</h3>
+          <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-slate-800/80">
+            <div>
+              <span class="text-[11px] text-slate-400 block">Latência Triagem</span>
+              <span id="layer1-latency" class="text-xl font-extrabold font-mono text-white">1,42s</span>
+              <span class="text-[10px] text-emerald-400 block">Meta &lt; 2,0s (RNF02)</span>
+            </div>
+            <div>
+              <span class="text-[11px] text-slate-400 block">Transcrição Áudio</span>
+              <span id="layer1-voice" class="text-xl font-extrabold font-mono text-sky-400">99,2%</span>
+              <span class="text-[10px] text-slate-400 block">Whisper / Speech AI</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Camada 2 -->
+        <div class="glass-card glass-card-hover rounded-2xl p-5 border-l-4 border-l-indigo-400">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-indigo-400">Camada 2 • Motor RF03</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">ATIVO</span>
+          </div>
+          <h3 class="text-sm font-bold text-white">Roteamento Multissetor & APIs</h3>
+          <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-slate-800/80">
+            <div>
+              <span class="text-[11px] text-slate-400 block">Acurácia RF03</span>
+              <span id="layer2-accuracy" class="text-xl font-extrabold font-mono text-white">96,8%</span>
+              <span class="text-[10px] text-indigo-300 block">6 Filas Corporativas</span>
+            </div>
+            <div>
+              <span class="text-[11px] text-slate-400 block">Throughput API</span>
+              <span id="layer2-rpm" class="text-xl font-extrabold font-mono text-indigo-400">428/m</span>
+              <span class="text-[10px] text-slate-400 block">Node.js + Python NLP</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Camada 3 -->
+        <div class="glass-card glass-card-hover rounded-2xl p-5 border-l-4 border-l-emerald-400">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-400">Camada 3 • Dados & LGPD</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">RNF01 OK</span>
+          </div>
+          <h3 class="text-sm font-bold text-white">MySQL Relacional & Webhooks</h3>
+          <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-slate-800/80">
+            <div>
+              <span class="text-[11px] text-slate-400 block">Uptime Cluster</span>
+              <span class="text-xl font-extrabold font-mono text-white">99,98%</span>
+              <span class="text-[10px] text-emerald-400 block">Criptografia AES-256</span>
+            </div>
+            <div>
+              <span class="text-[11px] text-slate-400 block">Sync Webhooks</span>
+              <span id="layer3-sync" class="text-xl font-extrabold font-mono text-emerald-400">48ms</span>
+              <span class="text-[10px] text-slate-400 block">Teams + Meta Cloud</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Camada 4 -->
+        <div class="glass-card glass-card-hover rounded-2xl p-5 border-l-4 border-l-amber-400">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-400">Camada 4 • QA & Estresse</span>
+            <span id="layer4-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">0 ERROS 500</span>
+          </div>
+          <h3 class="text-sm font-bold text-white">Resiliência K6 & Selenium E2E</h3>
+          <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-slate-800/80">
+            <div>
+              <span class="text-[11px] text-slate-400 block">VUs Suportados</span>
+              <span id="layer4-vus" class="text-xl font-extrabold font-mono text-white">2.500</span>
+              <span class="text-[10px] text-amber-300 block">P95 &lt; 1.850ms</span>
+            </div>
+            <div>
+              <span class="text-[11px] text-slate-400 block">Suítes E2E</span>
+              <span class="text-xl font-extrabold font-mono text-amber-400">100%</span>
+              <span class="text-[10px] text-slate-400 block">48/48 fluxos validados</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHARTS ROW (DASHBOARD 2) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Real-Time Latency & Throughput Line Chart -->
+        <div class="lg:col-span-7 glass-card rounded-2xl p-5 flex flex-col">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-white">Latência da Triagem IA (ms) vs. Limite RNF02 (2.000ms)</h3>
+              <p class="text-xs text-slate-400">Telemetria contínua de resposta do motor cognitivo + requisições/min</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-mono">
+              <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30">Média: <strong id="avg-latency-pill">1.410 ms</strong></span>
+            </div>
+          </div>
+          <div class="relative flex-1 min-h-[290px] w-full">
+            <canvas id="realtimeLatencyChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Volumetria & SLA por Setor (Clickable) -->
+        <div class="lg:col-span-5 glass-card rounded-2xl p-5 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-white">Volumetria & SLA por Setor</h3>
+              <p class="text-xs text-slate-400">Clique em uma barra/setor para filtrar o feed abaixo</p>
+            </div>
+            <span id="active-sector-tag" class="px-2.5 py-1 rounded-lg text-xs font-mono bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Todos</span>
+          </div>
+          <div class="relative flex-1 min-h-[290px] w-full">
+            <canvas id="sectorVolumeChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- LIVE OPERATIONAL FEED & INCIDENT SIMULATION -->
+      <div class="glass-card rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              Stream de Eventos Operacionais & Triagens Nível 0
+            </h3>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Acompanhe em tempo real mensagens de texto, áudios transcritos e roteamentos automáticos RF03. Clique em qualquer registro para auditar o payload.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="simulateIncidentAndRecover()" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-semibold transition">
+              Simular Pico & Auto-Recovery
+            </button>
+            <button onclick="clearLogs()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold transition">
+              Limpar Feed
+            </button>
+          </div>
+        </div>
+
+        <div id="operational-feed" class="mt-4 space-y-2.5 max-h-[390px] overflow-y-auto pr-1">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-slate-800/80 bg-slate-950/90 py-4 px-4 sm:px-6 lg:px-8 mt-8">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div>
+        <span class="text-slate-300 font-semibold">DeskOps.AI B2B</span> • Plataforma Cognitiva de Atendimento Corporativo Multissetor
+      </div>
+      <div class="font-mono">
+        RNF01 LGPD Compliant • RNF02 &lt;2.0s SLA IA • RF03 Roteamento Autônomo
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT: STATE, CHARTS, SIMULATORS & TELEMETRY ENGINE              -->
+  <!-- ===================================================================== -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. GLOBAL STATE & DATA MODELS
+    // -------------------------------------------------------------------------
+    const COMPETITORS = {
+      servicenow: { name: 'ServiceNow', costPerTicket: 34.00, slaMin: 65, deployDays: 90, deflection: 0.18, triageSec: 140 },
+      jira:       { name: 'Jira Service Mgmt', costPerTicket: 26.50, slaMin: 52, deployDays: 45, deflection: 0.15, triageSec: 110 },
+      zendesk:    { name: 'Zendesk Suite', costPerTicket: 22.90, slaMin: 44, deployDays: 30, deflection: 0.22, triageSec: 75 },
+      freshdesk:  { name: 'Freshdesk Omni', costPerTicket: 18.50, slaMin: 38, deployDays: 21, deflection: 0.14, triageSec: 60 },
+    };
+
+    const Deskops_AI_METRICS = {
+      costPerTicket: 6.40,
+      slaMin: 14,
+      deployDays: 7,
+      deflection: 0.42,
+      triageSec: 1.8
+    };
+
+    const FEATURE_MATRIX = [
+      {
+        category: 'ia',
+        feature: 'Triagem Cognitiva Nível 0 (< 2s RNF02)',
+        deskops_ai: '1,8s nativo (Resolução 42% sem humano)',
+        servicenow: '45–140s (Now Assist pago à parte)',
+        zendesk: '60–90s (Advanced AI add-on caro)',
+        jira: '90–120s (Atlassian Intelligence limitado)',
+        freshdesk: '45–75s (Freddy AI em planos Enterprise)'
+      },
+      {
+        category: 'canais',
+        feature: 'Abertura Nativa WhatsApp & MS Teams sem Portal',
+        deskops_ai: '100% Nativo (Zero fricção / Zero senha extra)',
+        servicenow: 'Foco em Portal Web complexo',
+        zendesk: 'Conector externo / configuração complexa',
+        jira: 'Portal Jira obrigatório para campos',
+        freshdesk: 'WhatsApp básico sem fluxo cognitivo'
+      },
+      {
+        category: 'canais',
+        feature: 'Transcrição de Áudio & Inclusão/Acessibilidade',
+        deskops_ai: 'Nativo (Áudio -> Texto + Intenção + SLA)',
+        servicenow: 'Não nativo no fluxo de chat',
+        zendesk: 'Apenas add-on de telefonia (Talk)',
+        jira: 'Inexistente nativamente',
+        freshdesk: 'Apenas gravação de chamada telefônica'
+      },
+      {
+        category: 'multissetor',
+        feature: 'Roteamento Multissetor (TI, RH, Fin, Admin, Jur, Compras)',
+        deskops_ai: 'Nativo RF03 (6 áreas no mesmo fluxo)',
+        servicenow: 'Exige módulos HRSD/CSM separados',
+        zendesk: 'Instâncias ou marcas separadas',
+        jira: 'Projetos isolados (JSM vs Work Mgmt)',
+        freshdesk: 'Foco em suporte externo B2C'
+      },
+      {
+        category: 'ia',
+        feature: 'Aprendizado Contínuo com Base Interna B2B',
+        deskops_ai: 'RAG Corporativo incluso no core',
+        servicenow: 'Requer consultoria especializada',
+        zendesk: 'Limitado ao Help Center público',
+        jira: 'Exige Confluence Enterprise',
+        freshdesk: 'Base de conhecimento estática'
+      },
+      {
+        category: 'custo',
+        feature: 'Tempo Médio de Implantação (Go-Live)',
+        deskops_ai: '7 dias (Plug & Play via Webhooks)',
+        servicenow: '60 a 120 dias + parceiro',
+        zendesk: '25 a 40 dias',
+        jira: '30 a 60 dias',
+        freshdesk: '15 a 30 dias'
+      },
+      {
+        category: 'custo',
+        feature: 'Modelo de Licenciamento & TCO',
+        deskops_ai: 'R$ 6,40/ticket efetivo (IA + Voz inclusos)',
+        servicenow: 'Alto CAPEX + licenças por agente/módulo',
+        zendesk: 'Por agente + pacotes de resoluções IA',
+        jira: 'Por agente + limite de automações',
+        freshdesk: 'Por agente + sessões de bot extras'
+      },
+      {
+        category: 'multissetor',
+        feature: 'Governança LGPD & Auditoria Centralizada (RNF01)',
+        deskops_ai: 'Anonimização PII automática na entrada',
+        servicenow: 'Nativo (configuração avançada)',
+        zendesk: 'Add-on Advanced Data Privacy',
+        jira: 'Add-on Atlassian Guard',
+        freshdesk: 'Controles básicos de retenção'
+      }
+    ];
+
+    // Chart instances
+    let radarChart = null;
+    let barSlaChart = null;
+    let lineSavingsChart = null;
+    let realtimeChart = null;
+    let sectorChart = null;
+
+    // Dashboard 2 Live Telemetry State
+    let isLiveMode = true;
+    let liveInterval = null;
+    let selectedSector = 'Todos';
+    let selectedTimeWindow = 'realtime';
+    let currentModalJson = '';
+
+    const SECTORS = ['TI', 'RH', 'Financeiro', 'Admin', 'Jurídico', 'Compras'];
+    const SECTOR_STATS = {
+      realtime: {
+        TI:         { volume: 148, sla: 11, color: '#38bdf8' },
+        RH:         { volume: 96,  sla: 13, color: '#818cf8' },
+        Financeiro: { volume: 74,  sla: 15, color: '#34d399' },
+        Admin:      { volume: 58,  sla: 14, color: '#fbbf24' },
+        Jurídico:   { volume: 32,  sla: 18, color: '#f472b6' },
+        Compras:    { volume: 49,  sla: 16, color: '#a78bfa' }
+      },
+      today: {
+        TI:         { volume: 640, sla: 12, color: '#38bdf8' },
+        RH:         { volume: 410, sla: 14, color: '#818cf8' },
+        Financeiro: { volume: 325, sla: 15, color: '#34d399' },
+        Admin:      { volume: 260, sla: 13, color: '#fbbf24' },
+        Jurídico:   { volume: 145, sla: 17, color: '#f472b6' },
+        Compras:    { volume: 215, sla: 15, color: '#a78bfa' }
+      },
+      '7d': {
+        TI:         { volume: 4210, sla: 12, color: '#38bdf8' },
+        RH:         { volume: 2890, sla: 14, color: '#818cf8' },
+        Financeiro: { volume: 2140, sla: 15, color: '#34d399' },
+        Admin:      { volume: 1780, sla: 14, color: '#fbbf24' },
+        Jurídico:   { volume: 980,  sla: 17, color: '#f472b6' },
+        Compras:    { volume: 1520, sla: 15, color: '#a78bfa' }
+      }
+    };
+
+    let latencyHistory = [1380, 1450, 1320, 1510, 1410, 1290, 1440, 1390, 1480, 1360, 1420, 1395];
+    let rpmHistory     = [390,  415,  380,  445,  420,  375,  430,  410,  450,  405,  428,  435];
+    let timeLabels     = ['-55s', '-50s', '-45s', '-40s', '-35s', '-30s', '-25s', '-20s', '-15s', '-10s', '-5s', 'Agora'];
+
+    let operationalLogs = [
+      {
+        id: 'SPX-9842',
+        time: '21:05:48',
+        sector: 'TI',
+        channel: 'MS Teams (Áudio 14s)',
+        type: 'Nível 0 Resolvido',
+        latencyMs: 1340,
+        summary: 'Transcrição concluída (99,4% conf.): Reset de MFA e desbloqueio AD realizados automaticamente.',
+        status: 'success'
+      },
+      {
+        id: 'SPX-9841',
+        time: '21:05:31',
+        sector: 'Financeiro',
+        channel: 'WhatsApp B2B',
+        type: 'Roteamento RF03',
+        latencyMs: 1490,
+        summary: 'Nota fiscal PDF validada via OCR; encaminhado para fila Contas a Pagar com prioridade Alta.',
+        status: 'info'
+      },
+      {
+        id: 'SPX-9840',
+        time: '21:05:12',
+        sector: 'RH',
+        channel: 'WhatsApp B2B',
+        type: 'Nível 0 Resolvido',
+        latencyMs: 1210,
+        summary: 'Dúvida sobre saldo de férias e informe de rendimentos respondida via RAG corporativo.',
+        status: 'success'
+      },
+      {
+        id: 'SPX-9839',
+        time: '21:04:50',
+        sector: 'Jurídico',
+        channel: 'MS Teams',
+        type: 'Roteamento RF03',
+        latencyMs: 1620,
+        summary: 'Solicitação de revisão de NDA fornecedor classificada (97,8% acurácia) e atribuída ao Jurídico.',
+        status: 'info'
+      },
+      {
+        id: 'SPX-9838',
+        time: '21:04:22',
+        sector: 'Compras',
+        channel: 'Web Widget',
+        type: 'Nível 0 Resolvido',
+        latencyMs: 1380,
+        summary: 'Status do pedido #PO-4419 consultado no ERP e informado ao solicitante em 1,38s.',
+        status: 'success'
+      },
+      {
+        id: 'SPX-9837',
+        time: '21:03:59',
+        sector: 'Admin',
+        channel: 'WhatsApp (Áudio 9s)',
+        type: 'Roteamento RF03',
+        latencyMs: 1540,
+        summary: 'Reserva de sala executiva e acesso de visitante registrados com anonimização LGPD (RNF01).',
+        status: 'info'
+      }
+    ];
+
+    // -------------------------------------------------------------------------
+    // 2. NAVIGATION & UI FEEDBACK (TOASTS + MODAL)
+    // -------------------------------------------------------------------------
+    function switchDashboard(tabIndex) {
+      const d1 = document.getElementById('dashboard-1');
+      const d2 = document.getElementById('dashboard-2');
+      const b1 = document.getElementById('tab-btn-1');
+      const b2 = document.getElementById('tab-btn-2');
+
+      const activeClasses = ['bg-gradient-to-r', 'from-sky-500/20', 'to-indigo-500/20', 'text-sky-300', 'border-sky-400/40', 'shadow-sm'];
+      const inactiveClasses = ['text-slate-400', 'hover:text-slate-200', 'border-transparent'];
+
+      if (tabIndex === 1) {
+        d1.classList.remove('hidden');
+        d2.classList.add('hidden');
+        b1.classList.add(...activeClasses);
+        b1.classList.remove(...inactiveClasses);
+        b2.classList.remove(...activeClasses);
+        b2.classList.add(...inactiveClasses);
+        showToast('Visualizando Dashboard 1: Comparativo Competitivo & ROI', 'sky');
+      } else {
+        d1.classList.add('hidden');
+        d2.classList.remove('hidden');
+        b2.classList.add(...activeClasses);
+        b2.classList.remove(...inactiveClasses);
+        b1.classList.remove(...activeClasses);
+        b1.classList.add(...inactiveClasses);
+        // Trigger resize for charts inside previously hidden container
+        setTimeout(() => {
+          if (realtimeChart) realtimeChart.resize();
+          if (sectorChart) sectorChart.resize();
+        }, 50);
+        showToast('Visualizando Dashboard 2: Telemetria & Operação Real-Time', 'emerald');
+      }
+    }
+
+    function showToast(message, tone = 'sky') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const borderColors = {
+        sky: 'border-sky-500/40 text-sky-200',
+        emerald: 'border-emerald-500/40 text-emerald-200',
+        amber: 'border-amber-500/40 text-amber-200',
+        indigo: 'border-indigo-500/40 text-indigo-200'
+      };
+      const dotColors = {
+        sky: 'bg-sky-400',
+        emerald: 'bg-emerald-400',
+        amber: 'bg-amber-400',
+        indigo: 'bg-indigo-400'
+      };
+
+      toast.className = `pointer-events-auto glass-card rounded-xl px-4 py-3 border ${borderColors[tone] || borderColors.sky} shadow-xl flex items-center gap-3 text-xs font-medium transition-all duration-300 translate-y-2 opacity-0`;
+      toast.innerHTML = `
+        <span class="w-2 h-2 rounded-full ${dotColors[tone] || dotColors.sky} shrink-0"></span>
+        <span class="flex-1">${message}</span>
+      `;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function openLogModal(logId) {
+      const item = operationalLogs.find(l => l.id === logId);
+      if (!item) return;
+
+      const payload = {
+        ticket_id: item.id,
+        timestamp: `2026-11-25T${item.time}-03:00`,
+        sector_rf03: item.sector,
+        channel_entry: item.channel,
+        ai_triage_latency_ms: item.latencyMs,
+        rnf02_sla_target_ms: 2000,
+        rnf02_compliant: item.latencyMs < 2000,
+        lgpd_pii_masked_rnf01: true,
+        resolution_mode: item.type,
+        summary: item.summary
+      };
+
+      currentModalJson = JSON.stringify(payload, null, 2);
+      document.getElementById('modal-badge').textContent = `${item.id} • ${item.sector.toUpperCase()}`;
+      document.getElementById('modal-title').textContent = `${item.type} (${item.latencyMs}ms)`;
+      document.getElementById('modal-body').innerHTML = `
+        <pre class="bg-slate-950 p-4 rounded-xl border border-slate-800 overflow-x-auto text-xs text-sky-300 leading-relaxed">${currentModalJson}</pre>
+      `;
+
+      const modal = document.getElementById('detail-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyModalPayload() {
+      const tempInput = document.createElement('textarea');
+      tempInput.value = currentModalJson;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast('Payload JSON copiado para a área de transferência!', 'emerald');
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. DASHBOARD 1: ROI SIMULATOR & MATRIX FILTER
+    // -------------------------------------------------------------------------
+    function formatBRL(value) {
+      return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+    }
+
+    function applyPreset(type) {
+      if (type === 'mid') {
+        document.getElementById('slider-employees').value = 800;
+        document.getElementById('slider-tickets').value = 2400;
+        document.getElementById('slider-hourly').value = 60;
+        showToast('Preset aplicado: Empresa Médio Porte (800 colaboradores)', 'sky');
+      } else {
+        document.getElementById('slider-employees').value = 3500;
+        document.getElementById('slider-tickets').value = 11500;
+        document.getElementById('slider-hourly').value = 80;
+        showToast('Preset aplicado: Operação Enterprise (3.500 colaboradores)', 'indigo');
+      }
+      updateRoiSimulator();
+    }
+
+    function updateRoiSimulator() {
+      const employees = parseInt(document.getElementById('slider-employees').value, 10);
+      const monthlyTickets = parseInt(document.getElementById('slider-tickets').value, 10);
+      const hourlyCost = parseInt(document.getElementById('slider-hourly').value, 10);
+      const compKey = document.getElementById('competitor-select').value;
+      const comp = COMPETITORS[compKey];
+
+      // Update slider labels
+      document.getElementById('val-employees').textContent = employees.toLocaleString('pt-BR');
+      document.getElementById('val-tickets').textContent = `${monthlyTickets.toLocaleString('pt-BR')} /mês`;
+      document.getElementById('val-hourly').textContent = `R$ ${hourlyCost}/h`;
+
+      const annualTickets = monthlyTickets * 12;
+
+      // DeskOps.AI Level 0 deflects 42% (0.5h saved per deflected ticket + lower unit cost)
+      const deskopsAiDeflectedTickets = Math.round(annualTickets * Deskops_AI_METRICS.deflection);
+      const compDeflectedTickets = Math.round(annualTickets * comp.deflection);
+      const extraDeflected = Math.max(0, deskopsAiDeflectedTickets - compDeflectedTickets);
+
+      const hoursSaved = Math.round(extraDeflected * 0.45 + (annualTickets * 0.12));
+      const directTicketSavings = annualTickets * (comp.costPerTicket - Deskops_AI_METRICS.costPerTicket);
+      const laborEfficiencyBonus = hoursSaved * (hourlyCost * 0.35);
+      const totalAnnualSavings = Math.round(directTicketSavings + laborEfficiencyBonus);
+
+      // Estimated annual investment for payback calculation
+      const estimatedAnnualInvestment = Math.max(48000, annualTickets * Deskops_AI_METRICS.costPerTicket);
+      const paybackMonths = Math.max(0.6, (estimatedAnnualInvestment / (totalAnnualSavings + estimatedAnnualInvestment)) * 12).toFixed(1).replace('.', ',');
+      const roiPercent = Math.round((totalAnnualSavings / estimatedAnnualInvestment) * 100);
+
+      // Employee wait time recovered (diff in SLA minutes * annualTickets / 60)
+      const employeeHoursSaved = Math.round((annualTickets * (comp.slaMin - Deskops_AI_METRICS.slaMin)) / 60);
+
+      // Update DOM
+      document.getElementById('roi-annual-savings').textContent = formatBRL(totalAnnualSavings);
+      document.getElementById('roi-vs-label').textContent = `Comparado ao TCO anual com ${comp.name}`;
+      document.getElementById('roi-hours-saved').textContent = `${hoursSaved.toLocaleString('pt-BR')} hrs`;
+      document.getElementById('roi-payback').textContent = `${paybackMonths} meses`;
+      document.getElementById('roi-percent').textContent = `+${roiPercent}% ROI`;
+      document.getElementById('roi-employee-time').textContent = `${employeeHoursSaved.toLocaleString('pt-BR')} hrs`;
+      document.getElementById('chart-savings-badge').textContent = formatBRL(totalAnnualSavings);
+
+      // Update 12-Month Cumulative Cost Chart
+      if (lineSavingsChart) {
+        const months = ['Mês 1', 'Mês 2', 'Mês 3', 'Mês 4', 'Mês 5', 'Mês 6', 'Mês 7', 'Mês 8', 'Mês 9', 'Mês 10', 'Mês 11', 'Mês 12'];
+        const deskopsAiMonthly = (annualTickets * Deskops_AI_METRICS.costPerTicket) / 12;
+        const compMonthly = (annualTickets * comp.costPerTicket + laborEfficiencyBonus) / 12;
+
+        // Setup fee included in month 1
+        const deskopsAiSetup = 12000;
+        const compSetup = comp.deployDays * 950;
+
+        const deskopsAiCurve = months.map((_, i) => Math.round(deskopsAiSetup + deskopsAiMonthly * (i + 1)));
+        const compCurve = months.map((_, i) => Math.round(compSetup + compMonthly * (i + 1)));
+
+        lineSavingsChart.data.datasets[0].data = deskopsAiCurve;
+        lineSavingsChart.data.datasets[1].label = `${comp.name} (TCO Acumulado)`;
+        lineSavingsChart.data.datasets[1].data = compCurve;
+        lineSavingsChart.update('none');
+      }
+    }
+
+    function filterMatrix(category) {
+      // Update button styles
+      document.querySelectorAll('.matrix-filter-btn').forEach(btn => {
+        if (btn.dataset.cat === category) {
+          btn.className = 'matrix-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500 text-slate-950 transition';
+        } else {
+          btn.className = 'matrix-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+        }
+      });
+
+      const tbody = document.getElementById('matrix-tbody');
+      const filtered = category === 'all' ? FEATURE_MATRIX : FEATURE_MATRIX.filter(item => item.category === category);
+
+      tbody.innerHTML = filtered.map(row => `
+        <tr class="hover:bg-slate-900/70 transition">
+          <td class="py-3.5 px-4 font-semibold text-slate-100">${row.feature}</td>
+          <td class="py-3.5 px-4 font-semibold text-sky-300 bg-sky-500/10 border-x border-sky-500/20">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+              ${row.deskopsAi}
+            </span>
+          </td>
+          <td class="py-3.5 px-4 text-slate-400">${row.servicenow}</td>
+          <td class="py-3.5 px-4 text-slate-400">${row.zendesk}</td>
+          <td class="py-3.5 px-4 text-slate-400">${row.jira}</td>
+          <td class="py-3.5 px-4 text-slate-400">${row.freshdesk}</td>
+        </tr>
+      `).join('');
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. DASHBOARD 2: OPERATIONAL TELEMETRY & INTERACTIVE CONTROLS
+    // -------------------------------------------------------------------------
+    function renderOperationalFeed() {
+      const feedEl = document.getElementById('operational-feed');
+      const items = selectedSector === 'Todos'
+        ? operationalLogs
+        : operationalLogs.filter(log => log.sector === selectedSector);
+
+      if (items.length === 0) {
+        feedEl.innerHTML = `
+          <div class="text-center py-8 text-slate-400 text-sm">
+            Nenhum evento recente para o setor <strong class="text-sky-400">${selectedSector}</strong>. Clique em <strong>"Simular Novo Chamado"</strong> para testar.
+          </div>
+        `;
+        return;
+      }
+
+      feedEl.innerHTML = items.map(item => {
+        const badgeStyle = item.status === 'success'
+          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+          : item.status === 'warning'
+            ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+            : 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+
+        const latencyColor = item.latencyMs < 2000 ? 'text-emerald-400' : 'text-amber-400';
+
+        return `
+          <div onclick="openLogModal('${item.id}')" class="cursor-pointer p-3.5 sm:p-4 rounded-xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-800 hover:border-sky-500/40 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono text-xs font-bold text-slate-300">${item.id}</span>
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">${item.sector}</span>
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-800 text-slate-300">${item.channel}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badgeStyle}">${item.type}</span>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-200">${item.summary}</p>
+            </div>
+            <div class="flex sm:flex-col items-center sm:items-end justify-between shrink-0 gap-1 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-800">
+              <span class="font-mono text-xs font-bold ${latencyColor}">${item.latencyMs} ms</span>
+              <span class="font-mono text-[11px] text-slate-500">${item.time} • Auditar &rarr;</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setSectorFilter(sector) {
+      selectedSector = sector;
+      document.getElementById('active-sector-tag').textContent = sector;
+
+      document.querySelectorAll('.sector-pill').forEach(btn => {
+        if (btn.dataset.sector === sector) {
+          btn.className = 'sector-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500 text-slate-950 shrink-0 transition';
+        } else {
+          btn.className = 'sector-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/90 text-slate-300 hover:bg-slate-700 shrink-0 transition';
+        }
+      });
+
+      renderOperationalFeed();
+      showToast(`Filtro de setor aplicado: ${sector}`, 'indigo');
+    }
+
+    function setTimeWindow(win) {
+      selectedTimeWindow = win;
+      document.querySelectorAll('.win-btn').forEach(btn => {
+        if (btn.dataset.win === win) {
+          btn.className = 'win-btn px-3 py-1 rounded-lg text-xs font-semibold bg-indigo-500/25 text-indigo-300 border border-indigo-500/40 transition';
+        } else {
+          btn.className = 'win-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition';
+        }
+      });
+
+      if (sectorChart) {
+        const currentData = SECTOR_STATS[win];
+        sectorChart.data.datasets[0].data = SECTORS.map(s => currentData[s].volume);
+        sectorChart.data.datasets[1].data = SECTORS.map(s => currentData[s].sla);
+        sectorChart.update();
+      }
+      const labelsMap = { realtime: 'Tempo Real', today: 'Hoje (24h)', '7d': 'Últimos 7 Dias' };
+      showToast(`Janela temporal atualizada: ${labelsMap[win]}`, 'sky');
+    }
+
+    function pushTelemetryTick(customEvent = null) {
+      const now = new Date();
+      const timeStr = now.toTimeString().split(' ')[0];
+
+      const newLatency = customEvent ? customEvent.latencyMs : Math.floor(1240 + Math.random() * 440);
+      const newRpm = customEvent ? 495 : Math.floor(395 + Math.random() * 65);
+
+      latencyHistory.push(newLatency);
+      latencyHistory.shift();
+
+      rpmHistory.push(newRpm);
+      rpmHistory.shift();
+
+      timeLabels.push(timeStr);
+      timeLabels.shift();
+
+      // Update Layer KPIs
+      const avgLat = Math.round(latencyHistory.reduce((a, b) => a + b, 0) / latencyHistory.length);
+      document.getElementById('layer1-latency').textContent = `${(newLatency / 1000).toFixed(2).replace('.', ',')}s`;
+      document.getElementById('layer2-rpm').textContent = `${newRpm}/m`;
+      document.getElementById('avg-latency-pill').textContent = `${avgLat.toLocaleString('pt-BR')} ms`;
+
+      if (realtimeChart) {
+        realtimeChart.data.labels = [...timeLabels];
+        realtimeChart.data.datasets[0].data = [...latencyHistory];
+        realtimeChart.data.datasets[2].data = [...rpmHistory];
+        realtimeChart.update('none');
+      }
+    }
+
+    function simulateNewTicket() {
+      const sampleScenarios = [
+        { sector: 'TI', channel: 'WhatsApp (Áudio 11s)', type: 'Nível 0 Resolvido', summary: 'Áudio transcrito: Configuração de VPN corporativa concluída via guia interativo.' },
+        { sector: 'RH', channel: 'MS Teams', type: 'Nível 0 Resolvido', summary: 'Inclusão de dependente no plano de saúde validada e protocolo gerado automaticamente.' },
+        { sector: 'Financeiro', channel: 'WhatsApp B2B', type: 'Roteamento RF03', summary: 'Solicitação de reembolso corporativo com recibo anexado direcionada ao Financeiro.' },
+        { sector: 'Compras', channel: 'MS Teams (Áudio 8s)', type: 'Roteamento RF03', summary: 'Cotação urgente de equipamentos TI classificada (98,1% acurácia) para Compras.' },
+        { sector: 'Jurídico', channel: 'Web Widget', type: 'Roteamento RF03', summary: 'Análise de aditivo contratual encaminhada com checklist LGPD RNF01 anexado.' },
+        { sector: 'Admin', channel: 'WhatsApp B2B', type: 'Nível 0 Resolvido', summary: 'Solicitação de crachá provisório e reserva de vaga aprovadas em 1,35s.' }
+      ];
+
+      const chosen = selectedSector !== 'Todos'
+        ? sampleScenarios.find(s => s.sector === selectedSector) || sampleScenarios[0]
+        : sampleScenarios[Math.floor(Math.random() * sampleScenarios.length)];
+
+      const latencyMs = Math.floor(1180 + Math.random() * 480);
+      const nowStr = new Date().toTimeString().split(' ')[0];
+      const nextNum = 9843 + operationalLogs.length;
+
+      const newLog = {
+        id: `SPX-${nextNum}`,
+        time: nowStr,
+        sector: chosen.sector,
+        channel: chosen.channel,
+        type: chosen.type,
+        latencyMs,
+        summary: chosen.summary,
+        status: chosen.type.includes('Nível 0') ? 'success' : 'info'
+      };
+
+      operationalLogs.unshift(newLog);
+      if (operationalLogs.length > 25) operationalLogs.pop();
+
+      // Increment sector chart volume
+      SECTOR_STATS[selectedTimeWindow][chosen.sector].volume += 1;
+      if (sectorChart) {
+        sectorChart.data.datasets[0].data = SECTORS.map(s => SECTOR_STATS[selectedTimeWindow][s].volume);
+        sectorChart.update('none');
+      }
+
+      pushTelemetryTick({ latencyMs });
+      renderOperationalFeed();
+      showToast(`Novo chamado ${newLog.id} (${chosen.sector}) triado em ${(latencyMs/1000).toFixed(2)}s!`, 'emerald');
+    }
+
+    function runK6StressTest() {
+      showToast('Iniciando teste de carga K6 (2.500 VUs simultâneos)...', 'amber');
+      document.getElementById('layer4-vus').textContent = '3.200';
+      document.getElementById('layer4-badge').textContent = 'K6 RUNNING';
+      document.getElementById('layer4-badge').className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+
+      pushTelemetryTick({ latencyMs: 1790 });
+
+      setTimeout(() => {
+        document.getElementById('layer4-vus').textContent = '2.500';
+        document.getElementById('layer4-badge').textContent = '0 ERROS 500';
+        document.getElementById('layer4-badge').className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+        showToast('Teste K6 concluído: P95 em 1.790ms (< 2.000ms RNF02) e 0 erros HTTP 500!', 'emerald');
+      }, 2400);
+    }
+
+    function simulateIncidentAndRecover() {
+      const nowStr = new Date().toTimeString().split(' ')[0];
+      operationalLogs.unshift({
+        id: `ALT-${Math.floor(100 + Math.random() * 899)}`,
+        time: nowStr,
+        sector: 'TI',
+        channel: 'Webhook Meta/Teams',
+        type: 'Auto-Scaling Acionado',
+        latencyMs: 1920,
+        summary: 'Pico súbito de 620 req/min detectado. Pods Node.js escalados automaticamente; SLA RNF02 preservado.',
+        status: 'warning'
+      });
+      pushTelemetryTick({ latencyMs: 1920 });
+      renderOperationalFeed();
+      showToast('Auto-scaling horizontal acionado: latência estabilizada abaixo de 2,0s!', 'amber');
+    }
+
+    function clearLogs() {
+      operationalLogs = [];
+      renderOperationalFeed();
+      showToast('Feed operacional limpo.', 'sky');
+    }
+
+    function toggleLiveMode() {
+      isLiveMode = !isLiveMode;
+      const btnText = document.getElementById('live-btn-text');
+      const dot = document.getElementById('live-indicator-dot');
+      const btn = document.getElementById('btn-live-toggle');
+
+      if (isLiveMode) {
+        btnText.textContent = 'Modo Ao Vivo: ON (3s)';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+        btn.className = 'flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 text-xs sm:text-sm font-semibold transition';
+        startLiveLoop();
+        showToast('Telemetria em tempo real ativada (atualização a cada 3s)', 'emerald');
+      } else {
+        btnText.textContent = 'Modo Ao Vivo: PAUSADO';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+        btn.className = 'flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs sm:text-sm font-semibold transition';
+        clearInterval(liveInterval);
+        showToast('Telemetria em tempo real pausada', 'amber');
+      }
+    }
+
+    function startLiveLoop() {
+      if (liveInterval) clearInterval(liveInterval);
+      liveInterval = setInterval(() => {
+        if (!isLiveMode) return;
+        pushTelemetryTick();
+        // Occasionally add a real-time ticket to the stream
+        if (Math.random() > 0.45) {
+          const quickSectors = ['TI', 'RH', 'Financeiro', 'Admin', 'Jurídico', 'Compras'];
+          const sec = quickSectors[Math.floor(Math.random() * quickSectors.length)];
+          const lat = Math.floor(1220 + Math.random() * 430);
+          operationalLogs.unshift({
+            id: `SPX-${9850 + Math.floor(Math.random() * 900)}`,
+            time: new Date().toTimeString().split(' ')[0],
+            sector: sec,
+            channel: Math.random() > 0.5 ? 'WhatsApp B2B' : 'MS Teams',
+            type: Math.random() > 0.42 ? 'Nível 0 Resolvido' : 'Roteamento RF03',
+            latencyMs: lat,
+            summary: `Triagem cognitiva concluída em ${(lat/1000).toFixed(2)}s com conformidade LGPD RNF01.`,
+            status: 'success'
+          });
+          if (operationalLogs.length > 25) operationalLogs.pop();
+          renderOperationalFeed();
+        }
+      }, 3000);
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. INITIALIZE ALL CHART.JS VISUALIZATIONS
+    // -------------------------------------------------------------------------
+    function initCharts() {
+      Chart.defaults.color = '#94a3b8';
+      Chart.defaults.font.family = "'Inter', sans-serif";
+
+      // 1. RADAR CHART (Dashboard 1)
+      const ctxRadar = document.getElementById('radarCompetitorChart').getContext('2d');
+      radarChart = new Chart(ctxRadar, {
+        type: 'radar',
+        data: {
+          labels: [
+            'Velocidade Triagem',
+            'IA Nível 0',
+            'Custo-Benefício',
+            'WhatsApp/Teams + Voz',
+            'Roteamento Multissetor',
+            'CSAT Colaborador'
+          ],
+          datasets: [
+            {
+              label: 'DeskOps.AI',
+              data: [9.8, 9.5, 9.6, 9.9, 9.7, 9.8],
+              backgroundColor: 'rgba(56, 189, 248, 0.22)',
+              borderColor: '#38bdf8',
+              pointBackgroundColor: '#38bdf8',
+              borderWidth: 2.5
+            },
+            {
+              label: 'ServiceNow',
+              data: [5.2, 6.8, 4.0, 5.5, 7.5, 7.4],
+              backgroundColor: 'rgba(99, 102, 241, 0.10)',
+              borderColor: '#818cf8',
+              borderWidth: 1.5,
+              borderDash: [4, 4]
+            },
+            {
+              label: 'Zendesk',
+              data: [6.4, 6.5, 5.8, 6.8, 6.0, 8.1],
+              backgroundColor: 'rgba(16, 185, 129, 0.08)',
+              borderColor: '#34d399',
+              borderWidth: 1.5
+            },
+            {
+              label: 'Jira SM / Freshdesk',
+              data: [6.0, 5.6, 6.8, 5.4, 6.2, 7.6],
+              backgroundColor: 'rgba(244, 114, 182, 0.08)',
+              borderColor: '#f472b6',
+              borderWidth: 1.5
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            r: {
+              min: 0,
+              max: 10,
+              ticks: { display: false, stepSize: 2 },
+              grid: { color: 'rgba(148, 163, 184, 0.14)' },
+              angleLines: { color: 'rgba(148, 163, 184, 0.14)' },
+              pointLabels: { color: '#cbd5e1', font: { size: 11, weight: '600' } }
+            }
+          },
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, padding: 14, font: { size: 11 } } }
+          }
+        }
+      });
+
+      // 2. GROUPED BAR CHART: SLA Médio & Implantação (Dashboard 1)
+      const ctxBar = document.getElementById('barSlaDeployChart').getContext('2d');
+      barSlaChart = new Chart(ctxBar, {
+        type: 'bar',
+        data: {
+          labels: ['DeskOps.AI', 'Freshdesk', 'Zendesk', 'Jira SM', 'ServiceNow'],
+          datasets: [
+            {
+              label: 'SLA Médio de Resolução (min)',
+              data: [14, 38, 44, 52, 65],
+              backgroundColor: ['#38bdf8', '#475569', '#475569', '#475569', '#475569'],
+              borderRadius: 8
+            },
+            {
+              label: 'Tempo de Implantação (dias)',
+              data: [7, 21, 30, 45, 90],
+              backgroundColor: ['#10b981', '#334155', '#334155', '#334155', '#334155'],
+              borderRadius: 8
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#e2e8f0', font: { weight: '600' } } },
+            y: { grid: { color: 'rgba(148, 163, 184, 0.1)' }, beginAtZero: true }
+          },
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } }
+          }
+        }
+      });
+
+      // 3. LINE/AREA CHART: 12-Month Cumulative TCO (Dashboard 1)
+      const ctxLine = document.getElementById('lineSavingsChart').getContext('2d');
+      lineSavingsChart = new Chart(ctxLine, {
+        type: 'line',
+        data: {
+          labels: ['Mês 1', 'Mês 2', 'Mês 3', 'Mês 4', 'Mês 5', 'Mês 6', 'Mês 7', 'Mês 8', 'Mês 9', 'Mês 10', 'Mês 11', 'Mês 12'],
+          datasets: [
+            {
+              label: 'DeskOps.AI (TCO Acumulado)',
+              data: [],
+              borderColor: '#38bdf8',
+              backgroundColor: 'rgba(56, 189, 248, 0.16)',
+              fill: true,
+              tension: 0.35,
+              borderWidth: 3,
+              pointRadius: 3
+            },
+            {
+              label: 'Concorrente Selecionado (TCO Acumulado)',
+              data: [],
+              borderColor: '#f43f5e',
+              backgroundColor: 'rgba(244, 63, 94, 0.10)',
+              fill: true,
+              tension: 0.35,
+              borderWidth: 2.5,
+              borderDash: [5, 5],
+              pointRadius: 3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          scales: {
+            x: { grid: { display: false } },
+            y: {
+              grid: { color: 'rgba(148, 163, 184, 0.1)' },
+              ticks: {
+                callback: (val) => 'R$ ' + (val / 1000).toFixed(0) + 'k'
+              }
+            }
+          },
+          plugins: {
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${formatBRL(ctx.parsed.y)}`
+              }
+            }
+          }
+        }
+      });
+
+      // 4. REAL-TIME TELEMETRY LINE CHART (Dashboard 2)
+      const ctxRealtime = document.getElementById('realtimeLatencyChart').getContext('2d');
+      realtimeChart = new Chart(ctxRealtime, {
+        type: 'line',
+        data: {
+          labels: [...timeLabels],
+          datasets: [
+            {
+              label: 'Latência Triagem IA (ms)',
+              data: [...latencyHistory],
+              borderColor: '#38bdf8',
+              backgroundColor: 'rgba(56, 189, 248, 0.15)',
+              fill: true,
+              tension: 0.35,
+              borderWidth: 2.5,
+              yAxisID: 'y'
+            },
+            {
+              label: 'Teto Meta RNF02 (2.000ms)',
+              data: Array(12).fill(2000),
+              borderColor: '#f43f5e',
+              borderDash: [6, 6],
+              borderWidth: 2,
+              pointRadius: 0,
+              fill: false,
+              yAxisID: 'y'
+            },
+            {
+              label: 'Requisições / min',
+              data: [...rpmHistory],
+              borderColor: '#10b981',
+              borderWidth: 2,
+              tension: 0.3,
+              pointRadius: 2,
+              fill: false,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          scales: {
+            x: { grid: { display: false } },
+            y: {
+              type: 'linear',
+              position: 'left',
+              min: 500,
+              max: 2400,
+              grid: { color: 'rgba(148, 163, 184, 0.1)' },
+              title: { display: true, text: 'Latência (ms)', font: { size: 11 } }
+            },
+            y1: {
+              type: 'linear',
+              position: 'right',
+              min: 100,
+              max: 700,
+              grid: { drawOnChartArea: false },
+              title: { display: true, text: 'Req/min', font: { size: 11 } }
+            }
+          }
+        }
+      });
+
+      // 5. SECTOR VOLUME & SLA CHART (Dashboard 2 - Clickable)
+      const ctxSector = document.getElementById('sectorVolumeChart').getContext('2d');
+      sectorChart = new Chart(ctxSector, {
+        type: 'bar',
+        data: {
+          labels: SECTORS,
+          datasets: [
+            {
+              label: 'Volume de Chamados',
+              data: SECTORS.map(s => SECTOR_STATS.realtime[s].volume),
+              backgroundColor: SECTORS.map(s => SECTOR_STATS.realtime[s].color),
+              borderRadius: 8,
+              yAxisID: 'y'
+            },
+            {
+              label: 'SLA Médio (min)',
+              data: SECTORS.map(s => SECTOR_STATS.realtime[s].sla),
+              type: 'line',
+              borderColor: '#f8fafc',
+              backgroundColor: '#f8fafc',
+              borderWidth: 2,
+              pointRadius: 4,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (_, elements) => {
+            if (elements.length > 0) {
+              const idx = elements[0].index;
+              const clickedSector = SECTORS[idx];
+              setSectorFilter(selectedSector === clickedSector ? 'Todos' : clickedSector);
+            }
+          },
+          scales: {
+            x: { grid: { display: false } },
+            y: {
+              position: 'left',
+              grid: { color: 'rgba(148, 163, 184, 0.1)' },
+              beginAtZero: true
+            },
+            y1: {
+              position: 'right',
+              min: 0,
+              max: 30,
+              grid: { drawOnChartArea: false },
+              title: { display: true, text: 'SLA (min)', font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. BOOTSTRAP ON WINDOW LOAD
+    // -------------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      initCharts();
+      updateRoiSimulator();
+      filterMatrix('all');
+      renderOperationalFeed();
+      startLiveLoop();
+    });
+  </script>
+</body>
+</html>
