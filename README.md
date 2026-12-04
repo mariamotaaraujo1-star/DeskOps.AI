@@ -7,8 +7,10 @@ Agente conversacional: DeskOps Assistente
 > **Demonstração online:** https://mariamotaaraujo1-star.github.io/DeskOps.AI/
 
 
+
 ## 📁 Estrutura do projeto
 
+```text
 DeskOps.AI/
 ├── index.html
 ├── dashboard.html
@@ -19,11 +21,15 @@ DeskOps.AI/
     ├── metodologia_testes.md
     ├── resultados_artigos_nivel0.csv
     └── resultados_classificacao.csv
+```
 
-- index.html: sistema principal de atendimento.
-- dashboard.html: painel executivo de simulação.
-- README.md: documentação do projeto.
-- tests/: metodologia e evidências dos testes realizados.
+- `index.html`: sistema principal de atendimento.
+- `dashboard.html`: painel executivo de simulação.
+- `README.md`: documentação do projeto.
+- `tests/`: metodologia e evidências dos testes realizados.
+
+---
+
 
 ---
 
@@ -286,14 +292,16 @@ Os casos e o gabarito foram definidos pelo grupo. Os resultados demonstram o com
 
 
 
+
+> **Versão atual:** 5 (protótipo evolutivo)
+
 ## 🌐 Demonstração online
 
-O DeskOps.AI disponibiliza duas interfaces complementares:
+- [🎧 Sistema de Atendimento](https://mariamotaaraujo1-star.github.io/DeskOps.AI/)
+- [📊 Dashboard Executivo](https://mariamotaaraujo1-star.github.io/DeskOps.AI/dashboard.html)
 
-| Interface | Descrição | Acesso |
-|---|---|---|
-| Sistema de Atendimento | Triagem, classificação e gerenciamento de chamados | [Acessar sistema](https://mariamotaaraujo1-star.github.io/DeskOps.AI/) |
-| Dashboard Executivo | Simulação de indicadores estratégicos e operacionais | [Acessar dashboard](https://mariamotaaraujo1-star.github.io/DeskOps.AI/dashboard.html) |
+---
+
 
 
 
