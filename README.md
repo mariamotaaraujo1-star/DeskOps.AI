@@ -1,7 +1,7 @@
 # 🎧 DeskOps.AI – Protótipo Evolutivo
 
 Protótipo de Help Desk B2B com triagem conversacional, motor local de regras e IA generativa opcional, desenvolvido como projeto em grupo da disciplina de **Engenharia de Software**.
-Agente conversacional: DeskOps Assistente
+Agente conversacional: DeskOps.AI
 
 > **Versão atual:** 5 (protótipo evolutivo)
 > **Demonstração online:** https://mariamotaaraujo1-star.github.io/DeskOps.AI/
